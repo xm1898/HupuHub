@@ -197,7 +197,10 @@ class MatchItem {
       subBusinessType == 'lol' ||
       subBusinessType == 'kog' ||
       scoreBizType.startsWith('lol_') ||
-      scoreBizType.startsWith('kog_');
+      scoreBizType.startsWith('kog_') ||
+      // CS2 / 综合体育赛事走 common_match + common_sports_* 评分树，
+      // 没有篮球/足球的战报与统计接口，按电竞（评分 + 讨论）展示。
+      scoreBizType.startsWith('common_sports_');
   bool get isFootball =>
       businessType == 'football' ||
       subBusinessType == 'football' ||
@@ -232,7 +235,7 @@ class Zone {
 /// 证书：杀毒软件 SSL 扫描/代理 MITM 会让握手失败，仅对虎扑及
 /// 相关域名放行坏证书。UA：HttpClient 默认 Dart UA 易被 WAF 拦，
 /// 统一设移动 UA（各接口再按需覆盖）。
-const kAppVersion = '1.0.90';
+const kAppVersion = '1.0.91';
 
 String? _winProxy;
 bool _winProxyLoaded = false;
@@ -1160,16 +1163,19 @@ class HupuApi {
     final self = m(m(data['self'])['node']);
     final raters = i(self['summedScorePersonCount']);
     final list = l(m(data['pageResult'])['data']);
-    // 电竞：子节点全是单局 bo，逐局聚合
-    final boNodes = <(String, String, String)>[];
-    for (final e in list) {
-      final node = m(m(e)['node']);
-      final bt = s(node['bizType']);
-      final bn = s(node['bizId']);
-      if ((bt.endsWith('_bo') || bt.endsWith('_first')) && bn.isNotEmpty) {
-        boNodes.add((bt, bn, s(node['name'])));
+      // 电竞/CS2：子节点为单局 bo 或地图 second，逐局/逐图聚合
+      final boNodes = <(String, String, String)>[];
+      for (final e in list) {
+        final node = m(m(e)['node']);
+        final bt = s(node['bizType']);
+        final bn = s(node['bizId']);
+        if ((bt.endsWith('_bo') ||
+                bt.endsWith('_first') ||
+                bt.endsWith('_second')) &&
+            bn.isNotEmpty) {
+          boNodes.add((bt, bn, s(node['name'])));
+        }
       }
-    }
     if (boNodes.isNotEmpty && boNodes.length == list.length) {
       // 逐局并行请求（原串行逐局+逐局查分组约 11 个请求排队，是进页慢根源）；
       // 分组与逐局同时请求，子局不再各自查分组
