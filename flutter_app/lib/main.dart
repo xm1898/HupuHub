@@ -2622,6 +2622,7 @@ const _channels = [
   ('kog', '王者荣耀', 'kog'),
   ('val', '无畏契约', 'val'),
   ('pubg', '绝地求生', 'pubg'),
+  ('cs2', 'CS2', 'cs2'),
   ('digital', '数码', 'digital'),
   ('games', '游戏', 'games'),
   ('epl', '英超', 'epl'),
@@ -2641,6 +2642,7 @@ const _defaultChannelIds = [
   'kog',
   'val',
   'pubg',
+  'cs2',
   'digital',
   'games',
 ];
@@ -2685,6 +2687,7 @@ const _channelTag = {
   'kog': 'kog',
   'val': 'val',
   'pubg': 'pubg',
+  'cs2': 'cs2',
 };
 
 class HomePage extends StatefulWidget {
@@ -2929,6 +2932,9 @@ class _ChannelFeedState extends State<_ChannelFeed>
           page: preCount ~/ 10 + 1,
         );
         return posts;
+      case 'cs2':
+        // 官方资讯接口无 cs2 tagCode（实测返回空），CS2 频道取专区最新回复流
+        return HupuApi.cs2Threads(preCount: preCount);
       default:
         return HupuApi.news(tag, preCount: preCount);
     }

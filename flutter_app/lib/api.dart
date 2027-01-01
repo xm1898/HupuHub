@@ -867,6 +867,42 @@ class HupuApi {
     );
   }
 
+  // CS2 专区（topicId=302，bbs 板块 /csgo）：官方资讯接口没有 cs2
+  // tagCode（newsList 实测返回空），首页 CS2 频道改取专区「最新回复」流。
+  // 专区接口每页 10 条、游标翻页；按 preCount 步进 20 条切片，
+  // 游标按页缓存，刷新（preCount=0）时清空重走。
+  static const cs2TopicId = 302;
+  static final Map<int, String> _cs2Cursor = {};
+
+  static Future<List<Post>> cs2Threads({int preCount = 0}) async {
+    if (preCount == 0) _cs2Cursor.clear();
+    final startPage = preCount ~/ 10 + 1;
+    final out = <Post>[];
+    for (var page = startPage; page < startPage + 2; page++) {
+      List<dynamic> threads;
+      String next;
+      if (page == 1) {
+        final pp = nextData(await get('https://m.hupu.com/zone/$cs2TopicId'));
+        final pl = m(pp['postList']);
+        threads = l(pl['topicThreads']);
+        next = s(pl['nextCursor']);
+      } else {
+        final cur = _cs2Cursor[page - 1] ?? '';
+        if (cur.isEmpty) break;
+        final body = await get(
+          'https://m.hupu.com/api/v2/bbs/topicThreads?topicId=$cs2TopicId&page=$page&cursor=${Uri.encodeQueryComponent(cur)}',
+        );
+        final data = m(m(jsonDecode(body))['data']);
+        threads = l(data['topicThreads']);
+        next = s(data['nextCursor']);
+      }
+      if (next.isNotEmpty) _cs2Cursor[page] = next;
+      out.addAll(threads.map((e) => parseThread(m(e))).whereType<Post>());
+      if (threads.isEmpty) break;
+    }
+    return out;
+  }
+
   static Future<List<Post>> search(String q, {int page = 1}) async {
     final body = await get(
       'https://m.hupu.com/api/v2/search2?keyword=${Uri.encodeQueryComponent(q)}&puid=0&type=posts&topicId=0&page=$page',
