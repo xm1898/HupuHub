@@ -5270,6 +5270,33 @@ class _MatchPageState extends State<MatchPage> {
       );
     }
 
+    // CS2 等综合体育电竞：无球队分组，按地图（bos）切换选手评分
+    if (widget.match.isEsports && bos.isNotEmpty) {
+      final labels = ['全部', ...bos.map((b) => b.name)];
+      final sel = _boSel.clamp(0, labels.length - 1);
+      final shown = sel == 0 ? items : bos[sel - 1].items;
+      return Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          if (s(board['raterText']).isNotEmpty)
+            Padding(
+              padding: const EdgeInsets.fromLTRB(16, 10, 16, 2),
+              child: Text(
+                s(board['raterText']),
+                style: const TextStyle(
+                    fontSize: 12.5, color: Color(0xFF8A9099)),
+              ),
+            ),
+          officialTabs(
+            labels: labels,
+            selected: sel,
+            onTap: (n) => setState(() => _boSel = n),
+          ),
+          tiles(shown),
+        ],
+      );
+    }
+
     if (groups.length < 2) return tiles(items);
     final sel = _scoreTeam.clamp(0, groups.length - 1);
     final teamItems =
